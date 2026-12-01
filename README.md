@@ -131,9 +131,17 @@ npm test
 
 ## Demo video
 
-The full workflow (scan, highlights, feedback, MongoDB, admin review, rebuild, metrics, re-scan) is recorded here:
+The full workflow (scan, highlights, feedback, MongoDB, admin review, rebuild, metrics, re-scan), about 11 minutes in two parts.
 
-[Watch the demo video (Google Drive)](https://drive.google.com/drive/folders/1cO1gnWlPxoztrvTSaKXZl1BazfSlyiFA): about 11 minutes, split in Part 1 and Part 2. The folder also has the screenshots.
+**Part 1:** scan, highlights, reason and confidence, feedback
+
+https://github.com/user-attachments/assets/1bfc8098-fa4b-4fb8-b0ae-a8f072966b75
+
+**Part 2:** MongoDB, admin review, rebuild, metrics v1 vs v2, re-scan
+
+https://github.com/user-attachments/assets/1aeaf466-e768-44ee-920a-4511c97d6a85
+
+The same video and the screenshots are also on [Google Drive](https://drive.google.com/drive/folders/1cO1gnWlPxoztrvTSaKXZl1BazfSlyiFA).
 
 ## Screenshots
 
