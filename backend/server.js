@@ -4,6 +4,8 @@ const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./swagger");
 const seed = require("./seed/seed");
 
 const PORT = process.env.PORT || 4000;
@@ -16,6 +18,8 @@ app.use(express.json({ limit: "1mb" }));
 
 app.use("/demo", express.static(path.join(__dirname, "..", "demo-site")));
 app.use("/admin", express.static(path.join(__dirname, "..", "admin")));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.get("/api-docs.json", (req, res) => res.json(swaggerSpec));
 
 app.use("/api/detections", require("./routes/detections"));
 app.use("/api/feedback", require("./routes/feedback"));
@@ -52,6 +56,7 @@ async function start() {
     console.log("Server running on http://localhost:" + PORT);
     console.log("Demo shop:  http://localhost:" + PORT + "/demo/shop.html");
     console.log("Admin page: http://localhost:" + PORT + "/admin");
+    console.log("API docs:   http://localhost:" + PORT + "/api-docs");
   });
 }
 

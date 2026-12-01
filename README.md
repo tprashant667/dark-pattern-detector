@@ -81,6 +81,7 @@ On the first start it seeds rules v1, a starter dataset of 17 labelled sentences
 - Demo shop: http://localhost:4000/demo/shop.html
 - Checkout: http://localhost:4000/demo/checkout.html
 - Admin: http://localhost:4000/admin
+- API docs (Swagger UI): http://localhost:4000/api-docs (raw spec at `/api-docs.json`)
 
 ### 2. Extension
 
@@ -121,7 +122,7 @@ Each rule has a category, a list of regex patterns, an exclude list, a weight an
 4. Elements with a time like `00:14:59` are read again after 1.2 seconds. If the text changed it is a live countdown and confidence goes up by 0.3
 5. Confidence = weight + bonuses, max 0.99
 
-More details: [docs/architecture.md](docs/architecture.md). API reference: [docs/api.md](docs/api.md).
+More details: [docs/architecture.md](docs/architecture.md). API reference: [docs/api.md](docs/api.md), or the interactive Swagger UI at `/api-docs` when the server is running.
 
 ## Feedback validation and rebuild
 

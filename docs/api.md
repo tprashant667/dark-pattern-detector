@@ -2,6 +2,9 @@
 
 Base URL: `http://localhost:4000/api`
 
+Interactive docs (Swagger UI, with "Try it out"): `http://localhost:4000/api-docs`
+OpenAPI 3 spec as JSON: `http://localhost:4000/api-docs.json` (source: `backend/swagger.js`)
+
 All requests and responses are JSON. Errors always look like:
 
 ```json
