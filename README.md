@@ -15,7 +15,7 @@ A Chrome extension (Manifest V3) that finds dark patterns on the current web pag
 - Admin page (JWT login) to approve or reject feedback, view the dataset, rebuild rules and compare metrics
 - Rules are versioned (v1, v2, ...), the extension always uses the latest one and falls back to a cached or bundled copy when the server is down
 - Swagger UI for all APIs, request validation, rate limiting on public write APIs
-- Docker Compose setup (MongoDB + backend), unit tests and a GitHub Actions CI pipeline
+- Unit tests and a GitHub Actions CI pipeline
 
 ## Tech stack
 
@@ -28,7 +28,6 @@ A Chrome extension (Manifest V3) that finds dark patterns on the current web pag
 | Admin | Plain HTML + JS served by Express, JWT auth |
 | API docs | OpenAPI 3 + Swagger UI |
 | Testing / CI | `node:test` (built in, no extra library), GitHub Actions |
-| DevOps | Docker, Docker Compose |
 
 **Why Node.js instead of FastAPI:** the assignment suggests FastAPI but allows alternatives. Node.js/Express is the stack I use in production, and using JavaScript for both the extension and the backend means the matching logic is the same code style on both sides (the backend evaluator uses the same rule format and matching as `detector.js`). One developer can own the whole system.
 
@@ -46,7 +45,6 @@ dark-pattern-detector/
 │   └── icons/
 ├── backend/
 │   ├── server.js
-│   ├── Dockerfile
 │   ├── .env.example
 │   ├── models/         Detection, Feedback, DatasetItem, RuleVersion, Metric
 │   ├── routes/         detections, feedback, dataset, rules, metrics
@@ -59,23 +57,10 @@ dark-pattern-detector/
 ├── admin/              admin page, served at /admin
 ├── demo-site/          test shop with dark patterns, served at /demo
 ├── docs/               architecture.md, api.md, screenshots/
-├── docker-compose.yml  MongoDB + backend
-└── .github/workflows/  CI: tests, syntax checks, docker build
+└── .github/workflows/  CI: tests and syntax checks
 ```
 
 ## Setup
-
-### Option A: Docker (easiest)
-
-Needs Docker Desktop.
-
-```bash
-docker compose up --build
-```
-
-This starts MongoDB and the backend on port 4000. Default admin login is `admin` / `admin123`. Change it by setting `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `JWT_SECRET` in your shell or a root `.env` file before running compose.
-
-### Option B: Run locally
 
 You need Node.js 18+ and a MongoDB database (local MongoDB or a free MongoDB Atlas cluster).
 

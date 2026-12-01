@@ -28,6 +28,3 @@ jobs:
         run: |
           for f in extension/*.js admin/*.js; do node --check "$f"; done
           node -e "JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'))"
-
-      - name: Build Docker image
-        run: docker build -f backend/Dockerfile -t dark-pattern-detector-backend .

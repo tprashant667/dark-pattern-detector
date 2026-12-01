@@ -62,9 +62,9 @@ Indexes: `detections (url, createdAt)` for history by page, `feedbacks (status, 
 - All request bodies are validated (required fields, enums, max lengths) before touching the database.
 - The extension and admin page never put page or user text into `innerHTML`, only `textContent`.
 
-**Deployment**
+**Startup**
 
-`docker-compose.yml` runs MongoDB (with a health check) and the backend image. The backend waits until MongoDB is healthy, seeds data on first start, and shuts down cleanly on `SIGTERM`.
+The server checks that all required env variables are set, connects to MongoDB, seeds rules v1 and the starter dataset on the first start, and shuts down cleanly on `SIGTERM`. `GET /api/health` reports whether the database is reachable.
 
 ## Feedback loop
 

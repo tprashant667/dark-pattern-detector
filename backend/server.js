@@ -68,7 +68,7 @@ async function start() {
     console.log("API docs:   http://localhost:" + PORT + "/api-docs");
   });
 
-  // docker stop sends SIGTERM, close connections cleanly
+  // close connections cleanly when the process manager stops the server
   process.on("SIGTERM", () => {
     server.close(async () => {
       await mongoose.disconnect();
