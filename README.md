@@ -129,6 +129,12 @@ npm test
 7. Click **Rebuild rules from dataset**. Rules v2 is created and the metrics table shows v1 and v2 on the same dataset.
 8. Go back to the shop, reload and scan again. The popup shows "Rules version 2", the missed message is now detected and the blog title is not flagged anymore.
 
+## Demo video
+
+The full workflow (scan, highlights, feedback, MongoDB, admin review, rebuild, metrics, re-scan) is recorded here:
+
+[Watch the demo video (Google Drive)](https://drive.google.com/drive/folders/1cO1gnWlPxoztrvTSaKXZl1BazfSlyiFA)
+
 ## Screenshots
 
 Screenshots are in [docs/screenshots](docs/screenshots).
