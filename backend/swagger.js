@@ -28,6 +28,7 @@ const spec = {
   },
   servers: [{ url: "http://localhost:4000/api" }],
   tags: [
+    { name: "Auth", description: "Admin login. Use the token with the Authorize button" },
     { name: "Detections", description: "Scan results sent by the extension" },
     { name: "Feedback", description: "User feedback and admin validation" },
     { name: "Dataset", description: "Validated dataset used for rebuilding rules" },
@@ -36,6 +37,42 @@ const spec = {
   ],
 
   paths: {
+    "/health": {
+      get: {
+        tags: ["Auth"],
+        summary: "Health check (server + database)",
+        responses: {
+          200: jsonResponse("Healthy", { type: "object", properties: { status: { type: "string", example: "ok" } } }),
+          503: jsonResponse("Database not connected", { type: "object", properties: { status: { type: "string", example: "db_down" } } })
+        }
+      }
+    },
+
+    "/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Admin login, returns a JWT valid for 8 hours",
+        description: "Rate limited to 10 attempts per 15 minutes.",
+        requestBody: jsonBody(
+          {
+            type: "object",
+            required: ["username", "password"],
+            properties: { username: { type: "string" }, password: { type: "string" } }
+          },
+          { username: "admin", password: "admin123" }
+        ),
+        responses: {
+          200: jsonResponse("Logged in", {
+            type: "object",
+            properties: { token: { type: "string" }, expiresIn: { type: "string", example: "8h" } }
+          }),
+          400: errorResponse("Missing username or password"),
+          401: errorResponse("Invalid username or password"),
+          429: errorResponse("Too many login attempts")
+        }
+      }
+    },
+
     "/detections": {
       post: {
         tags: ["Detections"],
@@ -64,6 +101,7 @@ const spec = {
       get: {
         tags: ["Detections"],
         summary: "Detection history (last 50, newest first)",
+        security: [{ bearerAuth: [] }],
         parameters: [
           {
             name: "url",
@@ -74,6 +112,7 @@ const spec = {
           }
         ],
         responses: {
+          401: errorResponse("Login required or token expired"),
           200: jsonResponse("List of scans", { type: "array", items: ref("Detection") })
         }
       }
@@ -137,6 +176,7 @@ const spec = {
       get: {
         tags: ["Feedback"],
         summary: "List feedback for the admin",
+        security: [{ bearerAuth: [] }],
         parameters: [
           {
             name: "status",
@@ -146,6 +186,7 @@ const spec = {
           }
         ],
         responses: {
+          401: errorResponse("Login required or token expired"),
           200: jsonResponse("List of feedback", { type: "array", items: ref("Feedback") }),
           400: errorResponse("Invalid status")
         }
@@ -156,6 +197,7 @@ const spec = {
       patch: {
         tags: ["Feedback"],
         summary: "Approve or reject feedback",
+        security: [{ bearerAuth: [] }],
         description:
           "Only pending feedback can be validated. Approved feedback is copied into the dataset. " +
           "Label: correct = category, incorrect = none, wrong_category = suggestedCategory, missed = category.",
@@ -164,6 +206,7 @@ const spec = {
         ],
         requestBody: jsonBody(ref("ValidateInput"), { action: "approve", note: "Real urgency message" }),
         responses: {
+          401: errorResponse("Login required or token expired"),
           200: jsonResponse("Updated feedback and the new dataset item (null when rejected)", {
             type: "object",
             properties: {
@@ -182,7 +225,9 @@ const spec = {
       get: {
         tags: ["Dataset"],
         summary: "Validated dataset",
+        security: [{ bearerAuth: [] }],
         responses: {
+          401: errorResponse("Login required or token expired"),
           200: jsonResponse("Dataset items", {
             type: "object",
             properties: {
@@ -220,11 +265,13 @@ const spec = {
       post: {
         tags: ["Rules"],
         summary: "Build the next rules version from approved feedback",
+        security: [{ bearerAuth: [] }],
         description:
           "Uses approved feedback that was not used in an earlier version. Missed = new pattern, " +
           "incorrect = exclude pattern (2+ on one rule also lowers its weight), wrong_category = move to " +
           "the suggested category. Then evaluates the old and new versions on the full dataset.",
         responses: {
+          401: errorResponse("Login required or token expired"),
           201: jsonResponse("New version created", ref("RebuildResult")),
           400: errorResponse("No new approved feedback to build from")
         }
@@ -243,6 +290,9 @@ const spec = {
   },
 
   components: {
+    securitySchemes: {
+      bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" }
+    },
     schemas: {
       Error: {
         type: "object",

@@ -23,4 +23,6 @@ const detectionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+detectionSchema.index({ url: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Detection", detectionSchema);

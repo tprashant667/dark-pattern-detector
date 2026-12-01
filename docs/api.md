@@ -13,18 +13,54 @@ All requests and responses are JSON. Errors always look like:
 
 Categories: `fake_urgency`, `scarcity`, `confirmshaming`, `hidden_costs`, `forced_action`
 
-| Method | Path | Purpose |
-|---|---|---|
-| POST | /detections | Save a scan result |
-| GET | /detections?url= | Detection history |
-| POST | /feedback | Submit feedback |
-| GET | /feedback?status= | List feedback (admin) |
-| PATCH | /feedback/:id/validate | Approve or reject feedback |
-| GET | /dataset | Validated dataset |
-| GET | /rules/latest | Latest rules version |
-| GET | /rules | All rules versions |
-| POST | /rules/rebuild | Build next rules version from the dataset |
-| GET | /metrics | Metrics for every rules version |
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | /health | - | Server + DB health |
+| POST | /auth/login | - | Admin login, returns JWT |
+| POST | /detections | - | Save a scan result |
+| GET | /detections?url= | admin | Detection history |
+| POST | /feedback | - | Submit feedback |
+| GET | /feedback?status= | admin | List feedback |
+| PATCH | /feedback/:id/validate | admin | Approve or reject feedback |
+| GET | /dataset | admin | Validated dataset |
+| GET | /rules/latest | - | Latest rules version |
+| GET | /rules | - | All rules versions |
+| POST | /rules/rebuild | admin | Build next rules version from the dataset |
+| GET | /metrics | - | Metrics for every rules version |
+
+Public write APIs (`POST /detections`, `POST /feedback`) are limited to 60 requests per minute per IP. Login is limited to 10 attempts per 15 minutes. Over the limit the API returns `429`.
+
+---
+
+## Authentication
+
+Admin routes need a JWT in the `Authorization` header:
+
+```
+Authorization: Bearer <token>
+```
+
+### POST /auth/login
+
+Request:
+
+```json
+{ "username": "admin", "password": "admin123" }
+```
+
+Response `200`:
+
+```json
+{ "token": "eyJhbGciOiJIUzI1NiIs...", "expiresIn": "8h" }
+```
+
+Errors: `400` missing fields, `401` wrong username or password, `429` too many attempts.
+
+Missing or expired token on an admin route returns `401 { "error": "Login required" }`.
+
+## GET /health
+
+Response `200` `{ "status": "ok" }` or `503` `{ "status": "db_down" }`.
 
 ---
 

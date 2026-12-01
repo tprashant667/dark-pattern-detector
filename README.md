@@ -12,8 +12,10 @@ A Chrome extension (Manifest V3) that finds dark patterns on the current web pag
 - Live countdown check: a timer that changes during the scan gets a higher confidence
 - Feedback: Correct / Incorrect / Wrong category / Report a missed pattern (selected text on the page is pre-filled)
 - Every scan and feedback is stored in MongoDB with page and rules metadata
-- Admin page to approve or reject feedback, view the dataset, rebuild rules and compare metrics
+- Admin page (JWT login) to approve or reject feedback, view the dataset, rebuild rules and compare metrics
 - Rules are versioned (v1, v2, ...), the extension always uses the latest one and falls back to a cached or bundled copy when the server is down
+- Swagger UI for all APIs, request validation, rate limiting on public write APIs
+- Docker Compose setup (MongoDB + backend), unit tests and a GitHub Actions CI pipeline
 
 ## Tech stack
 
@@ -23,7 +25,10 @@ A Chrome extension (Manifest V3) that finds dark patterns on the current web pag
 | Backend | Node.js, Express 5 |
 | Database | MongoDB with Mongoose |
 | Detection | Rule based (regex + DOM checks) |
-| Admin | Plain HTML + JS served by Express |
+| Admin | Plain HTML + JS served by Express, JWT auth |
+| API docs | OpenAPI 3 + Swagger UI |
+| Testing / CI | `node:test` (built in, no extra library), GitHub Actions |
+| DevOps | Docker, Docker Compose |
 
 **Why Node.js instead of FastAPI:** the assignment suggests FastAPI but allows alternatives. Node.js/Express is the stack I use in production, and using JavaScript for both the extension and the backend means the matching logic is the same code style on both sides (the backend evaluator uses the same rule format and matching as `detector.js`). One developer can own the whole system.
 
@@ -41,17 +46,36 @@ dark-pattern-detector/
 │   └── icons/
 ├── backend/
 │   ├── server.js
+│   ├── Dockerfile
 │   ├── .env.example
 │   ├── models/         Detection, Feedback, DatasetItem, RuleVersion, Metric
 │   ├── routes/         detections, feedback, dataset, rules, metrics
+│   ├── middleware/     JWT auth, rate limits
 │   ├── services/rulesEngine.js   rebuild + evaluation
+│   ├── validators.js   request body validation
+│   ├── swagger.js      OpenAPI spec
+│   ├── tests/          unit tests
 │   └── seed/           rules_v1.json, starter_dataset.json, seed.js
 ├── admin/              admin page, served at /admin
 ├── demo-site/          test shop with dark patterns, served at /demo
-└── docs/               architecture.md, api.md, screenshots/
+├── docs/               architecture.md, api.md, screenshots/
+├── docker-compose.yml  MongoDB + backend
+└── .github/workflows/  CI: tests, syntax checks, docker build
 ```
 
 ## Setup
+
+### Option A: Docker (easiest)
+
+Needs Docker Desktop.
+
+```bash
+docker compose up --build
+```
+
+This starts MongoDB and the backend on port 4000. Default admin login is `admin` / `admin123`. Change it by setting `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `JWT_SECRET` in your shell or a root `.env` file before running compose.
+
+### Option B: Run locally
 
 You need Node.js 18+ and a MongoDB database (local MongoDB or a free MongoDB Atlas cluster).
 
@@ -63,12 +87,17 @@ npm install
 cp .env.example .env      # on Windows: copy .env.example .env
 ```
 
-Edit `.env` and set your `MONGO_URI`, for example:
+Edit `.env`:
 
 ```
 MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/dark_patterns
 PORT=4000
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<your password>
+JWT_SECRET=<long random string>
 ```
+
+The server refuses to start if any of these are missing.
 
 Start the server:
 
@@ -82,6 +111,16 @@ On the first start it seeds rules v1, a starter dataset of 17 labelled sentences
 - Checkout: http://localhost:4000/demo/checkout.html
 - Admin: http://localhost:4000/admin
 - API docs (Swagger UI): http://localhost:4000/api-docs (raw spec at `/api-docs.json`)
+- Health check: http://localhost:4000/api/health
+
+### Run tests
+
+```bash
+cd backend
+npm test
+```
+
+18 unit tests cover rule matching, evaluation metrics, the rebuild logic (including "v2 scores better than v1" on the demo feedback), request validation, and a check that the extension's bundled rules match the backend v1 seed.
 
 ### 2. Extension
 
@@ -98,7 +137,7 @@ On the first start it seeds rules v1, a starter dataset of 17 labelled sentences
 4. Notice the mistakes of v1:
    - "Hurry Curry: a 15-minute dinner recipe" (a blog title) is flagged as Fake Urgency, click **Incorrect**
    - "Prices go up at midnight!" is not detected. Select it on the page, open the popup, use **Report a missed pattern** with category Fake Urgency
-5. Open http://localhost:4000/admin. Both items are in the pending list (also visible at `GET /api/feedback?status=pending`).
+5. Open http://localhost:4000/admin and log in. Both items are in the pending list (also visible at `GET /api/feedback?status=pending` with the admin token).
 6. Approve both. The dataset count goes up.
 7. Click **Rebuild rules from dataset**. Rules v2 is created and the metrics table shows v1 and v2 on the same dataset.
 8. Go back to the shop, reload and scan again. The popup shows "Rules version 2", the missed message is now detected and the blog title is not flagged anymore.
@@ -134,6 +173,17 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
   - wrong category: moved from the old category to the suggested one
 - Old and new versions are evaluated on the same dataset, results are stored per version.
 
+## Design decisions
+
+- **Inject on demand instead of a content script on every site.** `activeTab` + `scripting` means the extension can only read a page after the user clicks Scan. No `<all_urls>` permission, nothing runs in the background on sites the user visits.
+- **All network calls from the service worker.** The page never talks to the backend, so page CSP or scripts can not interfere, and the API URL is in one place.
+- **Same rule format and matching on both sides.** The backend evaluates rules with the same logic as `detector.js`, so the metrics measure what the extension really does. A test fails if the bundled fallback rules drift from the v1 seed.
+- **Validation gate before the dataset.** Feedback is `pending` until an admin approves it. Rejected or unreviewed feedback never reaches the dataset or the rules.
+- **Rebuild is a pure function.** `applyFeedback(oldRules, feedback)` returns new rules and change notes without touching the database, which makes it easy to unit test. `rebuild()` only does the DB reads and writes around it.
+- **Fair comparison.** On every rebuild, the old and new versions are evaluated on the same, current dataset.
+- **Feedback is used once.** Each approved item stores `usedInVersion`, so running rebuild twice does not apply the same change twice.
+- **Public vs admin APIs.** The extension only needs to post scans and feedback and read rules, so those are public (with rate limits). Reading feedback, approving and rebuilding need an admin JWT.
+
 ## Limitations
 
 - Rule based only. It finds known phrases and simple signals, it does not understand meaning. New wording is missed until someone reports it.
@@ -142,7 +192,8 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - Evaluation is text level (sentence + label). It does not check DOM signals like the live timer or clickable elements.
 - Hidden costs are detected by fee words on the page; it does not compare the product page price with the checkout total.
 - Single page apps: the scan sees the DOM at the moment you click Scan. Content loaded later needs a new scan.
-- The admin page has no login. It is meant to run locally.
+- Single admin account from env variables, no user management or roles.
+- Extension API calls are not authenticated (anyone could post feedback), but feedback has no effect until an admin approves it, and write APIs are rate limited.
 - The backend URL is fixed to `http://localhost:4000`.
 - Badges are positioned over the page and can overlap on very crowded layouts.
 
@@ -151,7 +202,7 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - Train a small text classifier (for example TF-IDF + logistic regression) on the validated dataset and combine it with the rules
 - Use an LLM to write better explanations for each detection
 - Compare prices between product page and checkout for hidden costs
-- Admin login and roles, plus reviewer agreement before approval
+- Multiple admin users with roles, plus agreement from 2 reviewers before approval
 - Configurable backend URL in an options page
 - MutationObserver to rescan dynamic pages
 - Firefox / Edge builds and a Chrome Web Store release

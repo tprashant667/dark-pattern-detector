@@ -1,6 +1,7 @@
 const express = require("express");
 const RuleVersion = require("../models/RuleVersion");
 const { rebuild } = require("../services/rulesEngine");
+const { requireAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -22,7 +23,7 @@ router.get("/", async (req, res) => {
   res.json(versions);
 });
 
-router.post("/rebuild", async (req, res) => {
+router.post("/rebuild", requireAdmin, async (req, res) => {
   const result = await rebuild();
   if (!result) {
     return res.status(400).json({ error: "No new approved feedback to build from" });

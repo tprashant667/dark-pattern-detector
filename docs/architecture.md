@@ -53,6 +53,19 @@ Permissions are only `activeTab`, `scripting`, `storage` plus `http://localhost:
 | ruleversions | rules v1, v2, ... with notes about what changed |
 | metrics | precision, recall, F1 per rules version |
 
+Indexes: `detections (url, createdAt)` for history by page, `feedbacks (status, createdAt)` for the admin list, and `feedbacks (status, usedInVersion)` for the rebuild query.
+
+**Security**
+
+- Admin routes (list feedback, validate, dataset, detection history, rebuild) need a JWT from `POST /api/auth/login`. Credentials come from env variables and are compared in constant time.
+- Public routes used by the extension are rate limited.
+- All request bodies are validated (required fields, enums, max lengths) before touching the database.
+- The extension and admin page never put page or user text into `innerHTML`, only `textContent`.
+
+**Deployment**
+
+`docker-compose.yml` runs MongoDB (with a health check) and the backend image. The backend waits until MongoDB is healthy, seeds data on first start, and shuts down cleanly on `SIGTERM`.
+
 ## Feedback loop
 
 ```mermaid

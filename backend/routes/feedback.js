@@ -2,31 +2,20 @@ const express = require("express");
 const mongoose = require("mongoose");
 const Feedback = require("../models/Feedback");
 const DatasetItem = require("../models/DatasetItem");
-const { CATEGORIES, FEEDBACK_TYPES, FEEDBACK_STATUSES } = require("../constants");
+const { FEEDBACK_STATUSES } = require("../constants");
+const { validateFeedback } = require("../validators");
+const { requireAdmin } = require("../middleware/auth");
+const { writeLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
 
-function validateFeedback(body) {
-  if (!body.url) return "url is required";
-  if (!body.text || !body.text.trim()) return "text is required";
-  if (body.text.length > 500) return "text is too long (max 500 characters)";
-  if (!FEEDBACK_TYPES.includes(body.type)) return "type must be one of: " + FEEDBACK_TYPES.join(", ");
-  if (!CATEGORIES.includes(body.category)) return "category must be one of: " + CATEGORIES.join(", ");
-
-  if (body.type === "wrong_category") {
-    if (!CATEGORIES.includes(body.suggestedCategory)) return "suggestedCategory is required for wrong_category";
-    if (body.suggestedCategory === body.category) return "suggestedCategory must be different from category";
-  }
-  return null;
-}
-
-router.post("/", async (req, res) => {
-  const error = validateFeedback(req.body);
+router.post("/", writeLimiter, async (req, res) => {
+  const b = req.body || {};
+  const error = validateFeedback(b);
   if (error) {
     return res.status(400).json({ error });
   }
 
-  const b = req.body;
   const feedback = await Feedback.create({
     detectionId: b.detectionId,
     url: b.url,
@@ -44,7 +33,7 @@ router.post("/", async (req, res) => {
   res.status(201).json(feedback);
 });
 
-router.get("/", async (req, res) => {
+router.get("/", requireAdmin, async (req, res) => {
   const filter = {};
   if (req.query.status) {
     if (!FEEDBACK_STATUSES.includes(req.query.status)) {
@@ -63,8 +52,8 @@ function labelFor(feedback) {
   return feedback.category;
 }
 
-router.patch("/:id/validate", async (req, res) => {
-  const { action, note } = req.body;
+router.patch("/:id/validate", requireAdmin, async (req, res) => {
+  const { action, note } = req.body || {};
 
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: "Invalid feedback id" });
@@ -83,7 +72,7 @@ router.patch("/:id/validate", async (req, res) => {
 
   feedback.status = action === "approve" ? "approved" : "rejected";
   feedback.reviewedAt = new Date();
-  feedback.reviewNote = note || "";
+  feedback.reviewNote = String(note || "").slice(0, 300);
   await feedback.save();
 
   let datasetItem = null;

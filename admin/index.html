@@ -108,14 +108,49 @@
     #message { font-size: 13px; }
     #rebuildNotes { margin: 8px 0 0; font-size: 13px; }
     .empty { color: #6b7280; padding: 10px 6px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #logoutBtn { background: #374151; color: #fff; }
+    #loginBox {
+      max-width: 340px;
+      margin: 60px auto;
+    }
+    #loginForm {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #loginForm input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    #loginError { color: #dc2626; font-size: 13px; min-height: 16px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
   <header>
     <h1>Dark Pattern Detector - Admin</h1>
+    <button id="logoutBtn" class="hidden" type="button">Logout</button>
   </header>
 
-  <main>
+  <section id="loginBox" class="hidden">
+    <h2>Admin login</h2>
+    <form id="loginForm">
+      <input id="username" type="text" placeholder="Username" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Login</button>
+      <div id="loginError"></div>
+    </form>
+  </section>
+
+  <main id="dashboard" class="hidden">
     <div class="stats">
       <div class="stat"><div class="value" id="pendingCount">-</div><div class="label">Pending feedback</div></div>
       <div class="stat"><div class="value" id="datasetCount">-</div><div class="label">Dataset items</div></div>

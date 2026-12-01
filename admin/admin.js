@@ -16,14 +16,70 @@ const datasetBody = document.getElementById("datasetBody");
 const rebuildBtn = document.getElementById("rebuildBtn");
 const message = document.getElementById("message");
 const rebuildNotes = document.getElementById("rebuildNotes");
+const loginBox = document.getElementById("loginBox");
+const loginForm = document.getElementById("loginForm");
+const loginError = document.getElementById("loginError");
+const dashboard = document.getElementById("dashboard");
+const logoutBtn = document.getElementById("logoutBtn");
 
-async function api(path, options) {
-  const res = await fetch(API + path, options);
+const TOKEN_KEY = "dpd_admin_token";
+
+function showLogin(errorText) {
+  sessionStorage.removeItem(TOKEN_KEY);
+  dashboard.classList.add("hidden");
+  logoutBtn.classList.add("hidden");
+  loginBox.classList.remove("hidden");
+  loginError.textContent = errorText || "";
+}
+
+function showDashboard() {
+  loginBox.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+  logoutBtn.classList.remove("hidden");
+  refresh();
+}
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (token) {
+    headers.Authorization = "Bearer " + token;
+  }
+
+  const res = await fetch(API + path, { ...options, headers });
   const data = await res.json();
+
+  if (res.status === 401) {
+    showLogin(data.error);
+    throw new Error(data.error);
+  }
   if (!res.ok) {
     throw new Error(data.error || "Request failed");
   }
   return data;
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  loginError.textContent = "";
+
+  const res = await fetch(API + "/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: document.getElementById("username").value,
+      password: document.getElementById("password").value
+    })
+  });
+  const data = await res.json();
+
+  if (!res.ok) {
+    loginError.textContent = data.error || "Login failed";
+    return;
+  }
+  sessionStorage.setItem(TOKEN_KEY, data.token);
+  document.getElementById("password").value = "";
+  showDashboard();
 }
 
 function cell(text, className) {
@@ -216,4 +272,11 @@ async function refresh() {
 
 statusFilter.addEventListener("change", loadFeedback);
 rebuildBtn.addEventListener("click", rebuild);
-refresh();
+loginForm.addEventListener("submit", handleLogin);
+logoutBtn.addEventListener("click", () => showLogin());
+
+if (sessionStorage.getItem(TOKEN_KEY)) {
+  showDashboard();
+} else {
+  showLogin();
+}

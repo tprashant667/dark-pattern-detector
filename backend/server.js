@@ -7,9 +7,11 @@ const mongoose = require("mongoose");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./swagger");
 const seed = require("./seed/seed");
+const { login } = require("./middleware/auth");
+const { loginLimiter } = require("./middleware/rateLimit");
 
 const PORT = process.env.PORT || 4000;
-const MONGO_URI = process.env.MONGO_URI;
+const REQUIRED_ENV = ["MONGO_URI", "ADMIN_USERNAME", "ADMIN_PASSWORD", "JWT_SECRET"];
 
 const app = express();
 
@@ -21,6 +23,12 @@ app.use("/admin", express.static(path.join(__dirname, "..", "admin")));
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.get("/api-docs.json", (req, res) => res.json(swaggerSpec));
 
+app.get("/api/health", (req, res) => {
+  const dbUp = mongoose.connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({ status: dbUp ? "ok" : "db_down" });
+});
+
+app.post("/api/auth/login", loginLimiter, login);
 app.use("/api/detections", require("./routes/detections"));
 app.use("/api/feedback", require("./routes/feedback"));
 app.use("/api/dataset", require("./routes/dataset"));
@@ -34,29 +42,38 @@ app.use("/api", (req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error(err);
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Invalid JSON body" });
   }
+  console.error(err);
   res.status(500).json({ error: "Something went wrong on the server" });
 });
 
 async function start() {
-  if (!MONGO_URI) {
-    console.error("MONGO_URI is missing. Copy .env.example to .env and set it.");
+  const missing = REQUIRED_ENV.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    console.error("Missing env variables: " + missing.join(", ") + ". Copy .env.example to .env and fill them.");
     process.exit(1);
   }
 
-  await mongoose.connect(MONGO_URI);
+  await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to MongoDB");
 
   await seed();
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log("Server running on http://localhost:" + PORT);
     console.log("Demo shop:  http://localhost:" + PORT + "/demo/shop.html");
     console.log("Admin page: http://localhost:" + PORT + "/admin");
     console.log("API docs:   http://localhost:" + PORT + "/api-docs");
+  });
+
+  // docker stop sends SIGTERM, close connections cleanly
+  process.on("SIGTERM", () => {
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0);
+    });
   });
 }
 

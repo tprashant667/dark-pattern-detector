@@ -1,23 +1,19 @@
 const express = require("express");
 const Detection = require("../models/Detection");
-const { CATEGORIES } = require("../constants");
+const { validateDetections } = require("../validators");
+const { requireAdmin } = require("../middleware/auth");
+const { writeLimiter } = require("../middleware/rateLimit");
 
 const router = express.Router();
 
-router.post("/", async (req, res) => {
-  const { url, pageTitle, rulesVersion, detections } = req.body;
-
-  if (!url || typeof url !== "string") {
-    return res.status(400).json({ error: "url is required" });
-  }
-  if (!Array.isArray(detections)) {
-    return res.status(400).json({ error: "detections must be an array" });
-  }
-  const badItem = detections.find((d) => !CATEGORIES.includes(d.category));
-  if (badItem) {
-    return res.status(400).json({ error: "Unknown category: " + badItem.category });
+router.post("/", writeLimiter, async (req, res) => {
+  const body = req.body || {};
+  const error = validateDetections(body);
+  if (error) {
+    return res.status(400).json({ error });
   }
 
+  const { url, pageTitle, rulesVersion, detections } = body;
   const saved = await Detection.create({
     url,
     pageTitle,
@@ -36,10 +32,10 @@ router.post("/", async (req, res) => {
   res.status(201).json(saved);
 });
 
-router.get("/", async (req, res) => {
+router.get("/", requireAdmin, async (req, res) => {
   const filter = {};
   if (req.query.url) {
-    filter.url = req.query.url;
+    filter.url = String(req.query.url);
   }
   const history = await Detection.find(filter).sort({ createdAt: -1 }).limit(50);
   res.json(history);

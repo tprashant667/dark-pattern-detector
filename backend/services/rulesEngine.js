@@ -129,20 +129,9 @@ function addExclude(rules, category, pattern) {
   return true;
 }
 
-// builds the next rules version from approved feedback that was not used yet
-async function rebuild() {
-  const latest = await RuleVersion.findOne().sort({ version: -1 });
-  const feedbackList = await Feedback.find({
-    status: "approved",
-    usedInVersion: null,
-    type: { $ne: "correct" }
-  });
-
-  if (feedbackList.length === 0) {
-    return null;
-  }
-
-  const rules = JSON.parse(JSON.stringify(latest.rules));
+// pure function: old rules + approved feedback -> new rules and change notes
+function applyFeedback(oldRules, feedbackList) {
+  const rules = JSON.parse(JSON.stringify(oldRules));
   const notes = [];
   const incorrectCount = {};
 
@@ -179,6 +168,24 @@ async function rebuild() {
     }
   });
 
+  return { rules, notes };
+}
+
+// builds the next rules version from approved feedback that was not used yet
+async function rebuild() {
+  const latest = await RuleVersion.findOne().sort({ version: -1 });
+  const feedbackList = await Feedback.find({
+    status: "approved",
+    usedInVersion: null,
+    type: { $ne: "correct" }
+  });
+
+  if (feedbackList.length === 0) {
+    return null;
+  }
+
+  const { rules, notes } = applyFeedback(latest.rules, feedbackList);
+
   const newVersion = await RuleVersion.create({
     version: latest.version + 1,
     rules: rules,
@@ -196,4 +203,12 @@ async function rebuild() {
   return { version: newVersion, oldMetric, newMetric };
 }
 
-module.exports = { ruleMatches, predictCategories, evaluate, evaluateAndSave, rebuild, toPattern };
+module.exports = {
+  ruleMatches,
+  predictCategories,
+  evaluate,
+  evaluateAndSave,
+  applyFeedback,
+  rebuild,
+  toPattern
+};
