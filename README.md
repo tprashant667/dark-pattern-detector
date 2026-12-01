@@ -2,7 +2,7 @@
 
 A Chrome extension (Manifest V3) that finds dark patterns on the current web page, highlights them with a reason and a confidence score, and lets users give feedback. Feedback goes to a Node.js backend where an admin reviews it. Only approved feedback is added to the dataset, and the dataset is used to build a new, better version of the detection rules. Each rules version is measured (precision / recall / F1) so the improvement can be shown.
 
-## Features
+## Implemented features
 
 - Scan the active tab on demand
 - 5 categories: Fake Urgency, Scarcity, Confirmshaming, Hidden Costs, Forced Action
@@ -192,6 +192,8 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - Extension API calls are not authenticated (anyone could post feedback), but feedback has no effect until an admin approves it, and write APIs are rate limited.
 - The backend URL is fixed to `http://localhost:4000`.
 - Badges are positioned over the page and can overlap on very crowded layouts.
+- Because numbers are made generic, an approved "incorrect" report on a time like `00:14:37` excludes every time value from that category, not only that one timer. The admin has to keep this in mind when approving.
+- Live admin updates keep the open connections in the server's memory, so they work with a single backend instance only.
 
 ## Future improvements
 
@@ -200,5 +202,8 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - Compare prices between product page and checkout for hidden costs
 - Multiple admin users with roles, plus agreement from 2 reviewers before approval
 - Configurable backend URL in an options page
+- A signed per-install token for the extension, so rate limits and bans can work per client instead of per IP
+- OCR to read text inside images and banners
+- Redis pub/sub for live admin updates when running more than one backend instance
 - MutationObserver to rescan dynamic pages
 - Firefox / Edge builds and a Chrome Web Store release
