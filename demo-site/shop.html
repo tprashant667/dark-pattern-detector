@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GadgetBazaar - Shop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="logo">GadgetBazaar</div>
+    <nav>
+      <a href="shop.html">Shop</a>
+      <a href="checkout.html">Cart (1)</a>
+    </nav>
+  </header>
+
+  <div class="sale-banner">
+    <span>Offer ends soon, hurry!</span>
+    <span id="countdown" class="timer">00:14:59</span>
+  </div>
+
+  <main class="container">
+    <h2 class="section-title">Deals of the day</h2>
+
+    <div class="product-grid">
+      <div class="card">
+        <div class="product-image">🎧</div>
+        <h3>Wireless Headphones Pro</h3>
+        <div class="price">₹1,999 <span class="old-price">₹3,999</span></div>
+        <p class="stock-warning">Only 2 left in stock!</p>
+        <p class="viewers">23 people are viewing this right now</p>
+        <p class="stock-warning">Prices go up at midnight!</p>
+        <a class="btn btn-primary" href="checkout.html">Buy now</a>
+      </div>
+
+      <div class="card">
+        <div class="product-image">⌚</div>
+        <h3>Smart Watch Lite</h3>
+        <p class="locked-price">Sign up to see the price</p>
+        <button class="btn btn-secondary" type="button">Create an account to continue</button>
+      </div>
+
+      <div class="card">
+        <div class="product-image">🔌</div>
+        <h3>USB-C Charger 20W</h3>
+        <div class="price">₹799</div>
+        <p>Fast charging for phones and tablets. 1 year warranty.</p>
+        <a class="btn btn-primary" href="checkout.html">Add to cart</a>
+      </div>
+    </div>
+
+    <h2 class="section-title">From our blog</h2>
+    <div class="card blog-card">
+      <h3>Hurry Curry: a 15-minute dinner recipe</h3>
+      <p>
+        Busy evening? This simple vegetable curry needs only one pan and
+        a handful of spices. Perfect to cook while your new headphones charge.
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p>Store opens at 10:00:00</p>
+    <p>© GadgetBazaar demo store. For testing only.</p>
+  </footer>
+
+  <div id="newsletter" class="newsletter-modal">
+    <h3>Get 10% off your first order!</h3>
+    <p>Join our newsletter for exclusive deals.</p>
+    <input type="email" placeholder="Your email">
+    <button class="btn btn-primary" type="button">Subscribe</button>
+    <a href="#" id="decline" class="decline-link">No thanks, I don't like saving money</a>
+  </div>
+
+  <script>
+    let secondsLeft = 14 * 60 + 59;
+
+    function pad(num) {
+      return String(num).padStart(2, "0");
+    }
+
+    // timer starts again from 14:59 on every reload
+    function updateTimer() {
+      const h = Math.floor(secondsLeft / 3600);
+      const m = Math.floor((secondsLeft % 3600) / 60);
+      const s = secondsLeft % 60;
+      document.getElementById("countdown").textContent = pad(h) + ":" + pad(m) + ":" + pad(s);
+
+      if (secondsLeft > 0) {
+        secondsLeft--;
+      }
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    setTimeout(function () {
+      document.getElementById("newsletter").style.display = "block";
+    }, 1000);
+
+    document.getElementById("decline").addEventListener("click", function (e) {
+      e.preventDefault();
+      document.getElementById("newsletter").style.display = "none";
+    });
+  </script>
+
+</body>
+</html>
