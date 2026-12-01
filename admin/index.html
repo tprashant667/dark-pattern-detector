@@ -72,6 +72,15 @@
       padding: 8px 6px;
       border-bottom: 1px solid #e5e7eb;
       vertical-align: top;
+      overflow-wrap: break-word;
+    }
+    th, .tag { white-space: nowrap; }
+    .url { word-break: break-all; }
+    .more-btn {
+      background: none;
+      color: #1a56db;
+      padding: 0 0 0 4px;
+      font-size: 12px;
     }
     th {
       background: #f9fafb;
@@ -114,6 +123,8 @@
       align-items: center;
     }
     #logoutBtn { background: #374151; color: #fff; }
+    .live-status { font-size: 12px; margin-right: 10px; color: #6b7280; }
+    .live-status.on { color: #16a34a; }
     #loginBox {
       max-width: 340px;
       margin: 60px auto;
@@ -137,7 +148,10 @@
 <body>
   <header>
     <h1>Dark Pattern Detector - Admin</h1>
-    <button id="logoutBtn" class="hidden" type="button">Logout</button>
+    <div>
+      <span id="liveStatus" class="live-status hidden"></span>
+      <button id="logoutBtn" class="hidden" type="button">Logout</button>
+    </div>
   </header>
 
   <section id="loginBox" class="hidden">

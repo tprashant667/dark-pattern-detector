@@ -21,10 +21,16 @@ const loginForm = document.getElementById("loginForm");
 const loginError = document.getElementById("loginError");
 const dashboard = document.getElementById("dashboard");
 const logoutBtn = document.getElementById("logoutBtn");
+const liveStatus = document.getElementById("liveStatus");
 
 const TOKEN_KEY = "dpd_admin_token";
+const RECONNECT_MS = 5000;
+
+let liveController = null;
+let reconnectTimer = null;
 
 function showLogin(errorText) {
+  stopLiveUpdates();
   sessionStorage.removeItem(TOKEN_KEY);
   dashboard.classList.add("hidden");
   logoutBtn.classList.add("hidden");
@@ -37,6 +43,78 @@ function showDashboard() {
   dashboard.classList.remove("hidden");
   logoutBtn.classList.remove("hidden");
   refresh();
+  startLiveUpdates();
+}
+
+function setLiveStatus(isLive) {
+  liveStatus.classList.remove("hidden");
+  liveStatus.classList.toggle("on", isLive);
+  liveStatus.textContent = isLive ? "● Live" : "○ Reconnecting...";
+}
+
+// listens to /api/events. fetch is used instead of EventSource because
+// EventSource can not send the Authorization header
+async function startLiveUpdates() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (!token || liveController) return;
+
+  liveController = new AbortController();
+  try {
+    const res = await fetch(API + "/events", {
+      headers: { Authorization: "Bearer " + token },
+      signal: liveController.signal
+    });
+    if (res.status === 401) {
+      showLogin("Session expired, please login again");
+      return;
+    }
+    if (!res.ok) throw new Error("Events request failed");
+
+    setLiveStatus(true);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop();
+      parts.forEach(handleEvent);
+    }
+  } catch (err) {
+    if (err.name === "AbortError") return;
+  }
+
+  liveController = null;
+  setLiveStatus(false);
+  reconnectTimer = setTimeout(startLiveUpdates, RECONNECT_MS);
+}
+
+function stopLiveUpdates() {
+  clearTimeout(reconnectTimer);
+  if (liveController) {
+    liveController.abort();
+    liveController = null;
+  }
+  liveStatus.classList.add("hidden");
+}
+
+// one SSE message looks like "event: feedback\ndata: {...}"
+function handleEvent(block) {
+  let type = "";
+  let data = null;
+  block.split("\n").forEach((line) => {
+    if (line.startsWith("event: ")) type = line.slice(7);
+    if (line.startsWith("data: ")) data = JSON.parse(line.slice(6));
+  });
+
+  if (type === "feedback" && data) {
+    message.textContent = "New feedback received: " + data.type.replace("_", " ") + " (" + (LABELS[data.category] || data.category) + ")";
+    refresh();
+  }
 }
 
 async function api(path, options = {}) {
@@ -89,6 +167,31 @@ function cell(text, className) {
   return td;
 }
 
+// long text is cut to `limit` characters with a "more" / "less" toggle
+function expandableText(text, limit) {
+  const wrap = document.createElement("div");
+  const span = document.createElement("span");
+  span.textContent = text;
+  wrap.appendChild(span);
+
+  if (!text || text.length <= limit) return wrap;
+
+  const shortText = text.slice(0, limit) + "...";
+  span.textContent = shortText;
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "more-btn";
+  btn.textContent = "more";
+  btn.addEventListener("click", () => {
+    const isShort = btn.textContent === "more";
+    span.textContent = isShort ? text : shortText;
+    btn.textContent = isShort ? "less" : "more";
+  });
+  wrap.appendChild(btn);
+  return wrap;
+}
+
 function emptyRow(tbody, colspan, text) {
   const tr = document.createElement("tr");
   const td = cell(text, "empty");
@@ -131,14 +234,14 @@ async function loadFeedback() {
     const tr = document.createElement("tr");
     tr.appendChild(cell(typeText(fb)));
     tr.appendChild(cell(LABELS[fb.category] || fb.category));
-    tr.appendChild(cell(fb.text));
+    const textTd = document.createElement("td");
+    textTd.appendChild(expandableText(fb.text, 120));
+    tr.appendChild(textTd);
 
     const pageTd = document.createElement("td");
-    const title = document.createElement("div");
-    title.textContent = fb.pageTitle || "";
-    const url = document.createElement("div");
-    url.className = "muted";
-    url.textContent = fb.url;
+    const title = expandableText(fb.pageTitle || "", 50);
+    const url = expandableText(fb.url, 50);
+    url.className = "muted url";
     pageTd.append(title, url);
     tr.appendChild(pageTd);
 
@@ -230,7 +333,9 @@ async function loadDataset() {
 
   data.items.forEach((item) => {
     const tr = document.createElement("tr");
-    tr.appendChild(cell(item.text));
+    const textTd = document.createElement("td");
+    textTd.appendChild(expandableText(item.text, 120));
+    tr.appendChild(textTd);
     tr.appendChild(cell(LABELS[item.label] || item.label));
     tr.appendChild(cell(item.source));
     tr.appendChild(cell(new Date(item.addedAt).toLocaleString()));

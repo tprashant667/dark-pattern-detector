@@ -35,6 +35,28 @@ h1 {
   cursor: default;
 }
 
+.header-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+#clearBtn {
+  background: transparent;
+  color: #fff;
+  border: 1px solid #6b7280;
+  border-radius: 5px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
+#clearBtn:hover {
+  border-color: #fff;
+}
+
+.hidden {
+  display: none;
+}
+
 #status {
   margin: 10px 12px;
   color: #4b5563;

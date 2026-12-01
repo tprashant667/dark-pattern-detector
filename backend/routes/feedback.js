@@ -6,6 +6,7 @@ const { FEEDBACK_STATUSES } = require("../constants");
 const { validateFeedback } = require("../validators");
 const { requireAdmin } = require("../middleware/auth");
 const { writeLimiter } = require("../middleware/rateLimit");
+const { broadcast } = require("../services/events");
 
 const router = express.Router();
 
@@ -30,6 +31,7 @@ router.post("/", writeLimiter, async (req, res) => {
     rulesVersion: b.rulesVersion
   });
 
+  broadcast("feedback", { id: feedback._id, type: feedback.type, category: feedback.category });
   res.status(201).json(feedback);
 });
 

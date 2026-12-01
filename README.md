@@ -9,10 +9,12 @@ A Chrome extension (Manifest V3) that finds dark patterns on the current web pag
 - For every detection: category, text, confidence, reason
 - Highlights on the page with a badge, hover or click the badge to see the reason
 - Page summary (count per category) in the popup, click an item to scroll to it
+- Clear button removes all highlights from the page
 - Live countdown check: a timer that changes during the scan gets a higher confidence
 - Feedback: Correct / Incorrect / Wrong category / Report a missed pattern (selected text on the page is pre-filled)
 - Every scan and feedback is stored in MongoDB with page and rules metadata
 - Admin page (JWT login) to approve or reject feedback, view the dataset, rebuild rules and compare metrics
+- New feedback shows up on the admin page live, without a refresh (Server-Sent Events)
 - Rules are versioned (v1, v2, ...), the extension always uses the latest one and falls back to a cached or bundled copy when the server is down
 - Swagger UI for all APIs, request validation, rate limiting on public write APIs
 - Unit tests and a GitHub Actions CI pipeline
@@ -153,8 +155,8 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - All feedback is saved as `pending`. It is never used before an admin approves it.
 - Approved feedback becomes a dataset item. Incorrect detections are labelled `none`.
 - Rebuild uses only approved feedback that was not used in an earlier version:
-  - missed: text becomes a new pattern
-  - incorrect: text is added to the rule's exclude list, and if one rule gets 2+ incorrect reports its weight is lowered
+  - missed: text becomes a new pattern (numbers are made generic, so "Only 2 left" also matches "Only 5 left")
+  - incorrect: text is added to the rule's exclude list (numbers made generic, so a rejected timer like `00:14:37` is skipped at every second), and if one rule gets 2+ incorrect reports its weight is lowered
   - wrong category: moved from the old category to the suggested one
 - Old and new versions are evaluated on the same dataset, results are stored per version.
 
@@ -167,13 +169,16 @@ More details: [docs/architecture.md](docs/architecture.md). API reference: [docs
 - **Rebuild is a pure function.** `applyFeedback(oldRules, feedback)` returns new rules and change notes without touching the database, which makes it easy to unit test. `rebuild()` only does the DB reads and writes around it.
 - **Fair comparison.** On every rebuild, the old and new versions are evaluated on the same, current dataset.
 - **Feedback is used once.** Each approved item stores `usedInVersion`, so running rebuild twice does not apply the same change twice.
+- **Server-Sent Events for live admin updates.** Updates only go from server to admin, so SSE is enough and needs no extra library (WebSocket would be two-way). The stream is read with `fetch` so the JWT stays in the header and never appears in a URL or server log. Connections are kept in memory, which is fine for one server; with several servers it would need Redis pub/sub.
 - **Public vs admin APIs.** The extension only needs to post scans and feedback and read rules, so those are public (with rate limits). Reading feedback, approving and rebuilding need an admin JWT.
 
 ## Limitations
 
 - Rule based only. It finds known phrases and simple signals, it does not understand meaning. New wording is missed until someone reports it.
 - English text only.
-- Rebuild adds the exact reported text as a pattern, it does not generalise to similar sentences.
+- Only text in the DOM is read. Text inside images or banners is not detected, and text that a site loads only after clicking "more" needs a new scan after expanding it. The scanner never clicks anything on the page.
+- Elements with more than 200 characters of text are skipped (to avoid highlighting whole sections), so a phrase inside one long paragraph without child elements can be missed.
+- Rebuild turns the reported text into a pattern (lowercase, numbers made generic). It does not generalise to sentences with different wording.
 - Evaluation is text level (sentence + label). It does not check DOM signals like the live timer or clickable elements.
 - Hidden costs are detected by fee words on the page; it does not compare the product page price with the checkout total.
 - Single page apps: the scan sees the DOM at the moment you click Scan. Content loaded later needs a new scan.

@@ -29,6 +29,7 @@ flowchart LR
     BG <--> Store
     API <--> DB
     Admin -- "approve / reject" --> API
+    API -. "new feedback (SSE)" .-> Admin
     Admin -- "rebuild" --> Engine
     Engine -- "new RuleVersion + Metric" --> DB
 ```
@@ -85,8 +86,8 @@ flowchart TD
 2. Admin approves or rejects it. Nothing goes into the dataset without approval, so random or spam feedback can not change the rules.
 3. Approved feedback becomes a dataset item. Label is the category, or `none` for an incorrect detection.
 4. Rebuild takes approved feedback not used in an earlier version:
-   - missed: the text becomes a new pattern for that category
-   - incorrect: the text is added to the rule's exclude list; if one rule gets 2 or more incorrect reports, its weight goes down by 0.1
+   - missed: the text becomes a new pattern for that category (lowercased, special characters escaped, every number replaced by `\d+`)
+   - incorrect: the text (same conversion) is added to the rule's exclude list; if one rule gets 2 or more incorrect reports, its weight goes down by 0.1
    - wrong category: excluded from the old category and added to the suggested one
 5. The old and new versions are both evaluated on the same full dataset using the same text matching as the extension. Results are saved as metrics so they can be compared.
 6. The extension asks for `/rules/latest` before every scan, so the new version is used right away.

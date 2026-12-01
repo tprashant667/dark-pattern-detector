@@ -7,6 +7,7 @@ const LABELS = {
 };
 
 const scanBtn = document.getElementById("scanBtn");
+const clearBtn = document.getElementById("clearBtn");
 const statusEl = document.getElementById("status");
 const summaryEl = document.getElementById("summary");
 const resultsEl = document.getElementById("results");
@@ -31,6 +32,10 @@ function runScanInPage(rulesData) {
 
 function focusInPage(id) {
   return window.dpdFocus ? window.dpdFocus(id) : false;
+}
+
+function clearInPage() {
+  if (window.dpdClear) window.dpdClear();
 }
 
 function getSelectedText() {
@@ -88,8 +93,8 @@ async function scanPage() {
         detections: currentScan.detections
       }
     });
-    if (!saved.ok) {
-      footerEl.textContent += " | Scan not saved: " + saved.error;
+    if (!saved || !saved.ok) {
+      footerEl.textContent += " | Scan not saved: " + (saved ? saved.error : "no response from background");
     }
   } catch (err) {
     statusEl.textContent = "Could not scan this page: " + err.message;
@@ -109,6 +114,7 @@ function render() {
     statusEl.textContent = total + " possible dark pattern" + (total > 1 ? "s" : "") + " found on this page.";
   }
   footerEl.textContent = "Rules version " + currentScan.rulesVersion;
+  clearBtn.classList.remove("hidden");
 
   const counts = {};
   currentScan.detections.forEach((d) => {
@@ -201,14 +207,14 @@ function createFeedbackRow(detection) {
       suggestedCategory: suggestedCategory
     });
 
-    if (result.ok) {
+    if (result && result.ok) {
       currentScan.sentFeedback[detection.id] = type;
       await saveScanState();
       row.replaceChildren(status);
       status.textContent = "Saved ✓ (" + type.replace("_", " ") + ")";
     } else {
       buttons.forEach((b) => (b.disabled = false));
-      status.textContent = result.error;
+      status.textContent = result ? result.error : "No response from background, reload the extension";
     }
   }
 
@@ -250,18 +256,26 @@ async function reportMissed(e) {
   }
 
   missedStatus.textContent = "Sending...";
+
+  // no scan in the popup yet, use the rules version cached by the background
+  let rulesVersion = currentScan ? currentScan.rulesVersion : undefined;
+  if (!rulesVersion) {
+    const saved = await chrome.storage.local.get("rules");
+    rulesVersion = saved.rules ? saved.rules.version : undefined;
+  }
+
   const result = await sendFeedback({
     type: "missed",
     category: missedCategory.value,
     text: text,
-    rulesVersion: currentScan ? currentScan.rulesVersion : undefined
+    rulesVersion: rulesVersion
   });
 
-  if (result.ok) {
+  if (result && result.ok) {
     missedStatus.textContent = "Saved ✓";
     missedText.value = "";
   } else {
-    missedStatus.textContent = result.error;
+    missedStatus.textContent = result ? result.error : "No response from background, reload the extension";
   }
 }
 
@@ -281,6 +295,26 @@ async function prefillSelection() {
   }
 }
 
+// removes highlights from the page and forgets the last scan of this tab
+async function clearScan() {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: currentTab.id },
+      func: clearInPage
+    });
+  } catch (err) {
+    // page was closed or does not allow scripts, nothing to remove
+  }
+
+  await chrome.storage.session.remove("scan_" + currentTab.id);
+  currentScan = null;
+  summaryEl.replaceChildren();
+  resultsEl.replaceChildren();
+  footerEl.textContent = "";
+  statusEl.textContent = 'Click "Scan this page" to check for dark patterns.';
+  clearBtn.classList.add("hidden");
+}
+
 async function init() {
   currentTab = await getActiveTab();
   fillCategorySelect(missedCategory);
@@ -298,5 +332,6 @@ async function init() {
 }
 
 scanBtn.addEventListener("click", scanPage);
+clearBtn.addEventListener("click", clearScan);
 missedForm.addEventListener("submit", reportMissed);
 init();

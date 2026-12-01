@@ -17,6 +17,7 @@ Categories: `fake_urgency`, `scarcity`, `confirmshaming`, `hidden_costs`, `force
 |---|---|---|---|
 | GET | /health | - | Server + DB health |
 | POST | /auth/login | - | Admin login, returns JWT |
+| GET | /events | admin | Live updates stream (Server-Sent Events) |
 | POST | /detections | - | Save a scan result |
 | GET | /detections?url= | admin | Detection history |
 | POST | /feedback | - | Submit feedback |
@@ -57,6 +58,21 @@ Response `200`:
 Errors: `400` missing fields, `401` wrong username or password, `429` too many attempts.
 
 Missing or expired token on an admin route returns `401 { "error": "Login required" }`.
+
+## GET /events
+
+Used by the admin page to show new feedback without a page refresh. The connection stays open and the server pushes events in the Server-Sent Events format:
+
+```
+event: feedback
+data: {"id":"674c20...","type":"missed","category":"fake_urgency"}
+```
+
+A `: ping` comment is sent every 25 seconds so the connection is not closed as idle. The admin page reads the stream with `fetch` (not `EventSource`) so the JWT can stay in the `Authorization` header instead of the URL. If the connection drops it reconnects after 5 seconds.
+
+```
+curl -N -H "Authorization: Bearer <token>" http://localhost:4000/api/events
+```
 
 ## GET /health
 
@@ -262,7 +278,7 @@ Response `200`:
       "weight": 0.6,
       "reason": "Uses urgency words or a countdown to rush the decision",
       "patterns": ["\\bhurry\\b", "offer ends", "prices go up at midnight"],
-      "exclude": ["hurry curry: a 15-minute dinner recipe"]
+      "exclude": ["hurry curry: a \\d+-minute dinner recipe"]
     }
   ],
   "notes": ["Added pattern \"prices go up at midnight\" to fake_urgency"],
@@ -288,7 +304,7 @@ Response `201`:
   "version": 2,
   "notes": [
     "Added pattern \"prices go up at midnight\" to fake_urgency",
-    "Excluded \"hurry curry: a 15-minute dinner recipe\" from fake_urgency"
+    "Excluded \"hurry curry: a \\d+-minute dinner recipe\" from fake_urgency"
   ],
   "oldMetric": { "version": 1, "precision": 0.9, "recall": 0.867, "f1": 0.883, "tp": 13, "fp": 1, "fn": 2, "evaluatedOn": 19 },
   "newMetric": { "version": 2, "precision": 1, "recall": 0.933, "f1": 0.966, "tp": 14, "fp": 0, "fn": 1, "evaluatedOn": 19 }

@@ -203,4 +203,5 @@
 
   window.dpdScan = scan;
   window.dpdFocus = focusDetection;
+  window.dpdClear = clearHighlights;
 })();

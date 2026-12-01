@@ -93,9 +93,11 @@ function escapeRegex(text) {
 }
 
 // "Prices go up at midnight!" -> "prices go up at midnight"
+// turns reported text into a regex string, numbers become \d+ so "00:14:37"
+// also matches "00:09:12" and "Only 2 left" also matches "Only 5 left"
 function toPattern(text) {
   const cleaned = text.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!?,;:]+$/, "");
-  return escapeRegex(cleaned);
+  return escapeRegex(cleaned).replace(/\d+/g, "\\d+");
 }
 
 function getRule(rules, category) {

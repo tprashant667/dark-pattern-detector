@@ -42,8 +42,15 @@ test("invalid regex in rules does not crash matching", () => {
 
 test("toPattern escapes regex characters and trims punctuation", () => {
   assert.strictEqual(toPattern("  Prices go up at midnight!  "), "prices go up at midnight");
-  assert.strictEqual(toPattern("Save 50% (today only)?"), "save 50% \\(today only\\)");
+  assert.strictEqual(toPattern("Save 50% (today only)?"), "save \\d+% \\(today only\\)");
   assert.ok(new RegExp(toPattern("Price: $5.99 + tax")).test("price: $5.99 + tax"));
+});
+
+test("toPattern makes numbers generic so a changing timer is still matched", () => {
+  const re = new RegExp(toPattern("00:14:37"), "i");
+  assert.ok(re.test("00:09:12"));
+  assert.ok(new RegExp(toPattern("Only 2 left in stock!"), "i").test("Only 5 left in stock"));
+  assert.ok(!re.test("Offer ends soon, hurry!"));
 });
 
 test("evaluate counts tp, fp and fn correctly", () => {
@@ -72,7 +79,7 @@ test("applyFeedback handles missed, incorrect and wrong_category", () => {
   const scarcity = rules.find((r) => r.category === "scarcity");
 
   assert.ok(urgency.patterns.includes("prices go up at midnight"));
-  assert.ok(urgency.exclude.includes("store opens at 10:00:00"));
+  assert.ok(urgency.exclude.includes("store opens at \\d+:\\d+:\\d+"));
   assert.ok(urgency.patterns.includes("selling fast, deal ends today"));
   assert.ok(scarcity.exclude.includes("selling fast, deal ends today"));
   assert.strictEqual(notes.length, 3);

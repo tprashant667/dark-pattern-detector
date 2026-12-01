@@ -73,6 +73,21 @@ const spec = {
       }
     },
 
+    "/events": {
+      get: {
+        tags: ["Auth"],
+        summary: "Live updates for the admin page (Server-Sent Events)",
+        description:
+          "Keeps the connection open and sends `event: feedback` with `{ id, type, category }` every time new feedback is submitted. " +
+          "A `: ping` comment is sent every 25 seconds. Swagger UI can not show a stream, test it with `curl -N -H \"Authorization: Bearer <token>\"`.",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: { description: "Event stream", content: { "text/event-stream": { schema: { type: "string" } } } },
+          401: errorResponse("Login required or token expired")
+        }
+      }
+    },
+
     "/detections": {
       post: {
         tags: ["Detections"],

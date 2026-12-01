@@ -7,7 +7,8 @@ const mongoose = require("mongoose");
 const swaggerUi = require("swagger-ui-express");
 const swaggerSpec = require("./swagger");
 const seed = require("./seed/seed");
-const { login } = require("./middleware/auth");
+const { login, requireAdmin } = require("./middleware/auth");
+const events = require("./services/events");
 const { loginLimiter } = require("./middleware/rateLimit");
 
 const PORT = process.env.PORT || 4000;
@@ -29,6 +30,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.post("/api/auth/login", loginLimiter, login);
+app.get("/api/events", requireAdmin, events.addClient);
 app.use("/api/detections", require("./routes/detections"));
 app.use("/api/feedback", require("./routes/feedback"));
 app.use("/api/dataset", require("./routes/dataset"));
@@ -70,6 +72,7 @@ async function start() {
 
   // close connections cleanly when the process manager stops the server
   process.on("SIGTERM", () => {
+    events.closeAll();
     server.close(async () => {
       await mongoose.disconnect();
       process.exit(0);
