@@ -1,0 +1,17 @@
+{
+  "name": "dark-pattern-detector-backend",
+  "version": "1.0.0",
+  "description": "API, admin page and rules pipeline for the Dark Pattern Detector extension",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.1"
+  }
+}
