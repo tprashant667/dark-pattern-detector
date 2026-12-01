@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dark Pattern Detector</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Dark Pattern Detector</h1>
+    <button id="scanBtn" type="button">Scan this page</button>
+  </header>
+
+  <p id="status">Click "Scan this page" to check for dark patterns.</p>
+
+  <div id="summary"></div>
+  <ul id="results"></ul>
+
+  <details id="missedBox">
+    <summary>Report a missed pattern</summary>
+    <form id="missedForm">
+      <label for="missedCategory">Category</label>
+      <select id="missedCategory"></select>
+
+      <label for="missedText">Text on the page</label>
+      <textarea id="missedText" rows="3" placeholder="Select text on the page before opening the popup, or type it here"></textarea>
+
+      <button type="submit">Send report</button>
+      <span id="missedStatus" class="feedback-status"></span>
+    </form>
+  </details>
+
+  <footer id="footer"></footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

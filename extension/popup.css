@@ -1,0 +1,179 @@
+body {
+  width: 380px;
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  color: #1f2937;
+}
+
+header {
+  background: #1f2937;
+  color: #fff;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0;
+}
+
+#scanBtn {
+  background: #16a34a;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 7px 12px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#scanBtn:disabled {
+  background: #9ca3af;
+  cursor: default;
+}
+
+#status {
+  margin: 10px 12px;
+  color: #4b5563;
+}
+
+#summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 12px 8px;
+}
+
+.chip {
+  background: var(--dpd-color, #6b7280);
+  color: #fff;
+  border-radius: 12px;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+#results {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 8px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.item {
+  border: 1px solid #e5e7eb;
+  border-left: 4px solid var(--dpd-color, #6b7280);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: #f9fafb;
+}
+
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.item-text {
+  font-style: italic;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.item-reason {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+footer {
+  border-top: 1px solid #e5e7eb;
+  padding: 6px 12px;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+footer:empty {
+  display: none;
+}
+
+.cat-fake_urgency { --dpd-color: #dc2626; }
+.cat-scarcity { --dpd-color: #d97706; }
+.cat-confirmshaming { --dpd-color: #9333ea; }
+.cat-hidden_costs { --dpd-color: #2563eb; }
+.cat-forced_action { --dpd-color: #059669; }
+
+.feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.feedback button,
+#missedForm button {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.feedback button:hover,
+#missedForm button:hover {
+  background: #f3f4f6;
+}
+
+.feedback select {
+  font-size: 11px;
+}
+
+.feedback-status {
+  font-size: 11px;
+  color: #059669;
+}
+
+#missedBox {
+  margin: 0 12px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+#missedBox summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#missedForm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+#missedForm label {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+#missedForm textarea {
+  font-family: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+#missedForm button {
+  align-self: flex-start;
+  margin-top: 4px;
+}
