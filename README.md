@@ -133,7 +133,7 @@ npm test
 
 The full workflow (scan, highlights, feedback, MongoDB, admin review, rebuild, metrics, re-scan) is recorded here:
 
-[Watch the demo video (Google Drive)](https://drive.google.com/drive/folders/1cO1gnWlPxoztrvTSaKXZl1BazfSlyiFA)
+[Watch the demo video (Google Drive)](https://drive.google.com/drive/folders/1cO1gnWlPxoztrvTSaKXZl1BazfSlyiFA): about 11 minutes, split in Part 1 and Part 2. The folder also has the screenshots.
 
 ## Screenshots
 
